@@ -6,7 +6,21 @@ const std = @import("std");
 const string = []const u8;
 const Parser = @import("./Parser.zig");
 const log = std.log.scoped(.xml);
-const tracer = @import("tracer");
+const tracer = struct {
+    // STUB
+    fn trace(a: std.builtin.SourceLocation, b: []const u8, c: anytype) Tracer {
+        _ = a;
+        _ = b;
+        _ = c;
+        return .{};
+    }
+
+    const Tracer = struct {
+        fn end(self: *const Tracer) void {
+            _ = self;
+        }
+    };
+};
 
 //
 //
