@@ -128,7 +128,9 @@ test { try doValid("xml-test-suite/xmlconf/xmltest/valid/sa/119.xml"); }
 fn doValid(testfile_path: string) !void {
     var testfile_file = try std.fs.cwd().openFile(testfile_path, .{});
     defer testfile_file.close();
-    var doc = try xml.parse(std.testing.allocator, testfile_path, testfile_file.reader());
+    var buffer: [4096]u8 = undefined;
+    var rd = testfile_file.reader(&buffer);
+    var doc = try xml.parse(std.testing.allocator, testfile_path, &rd.interface);
     defer doc.deinit();
 }
 
@@ -145,8 +147,8 @@ test {
         \\  <book title="The Lightning Thief: Percy Jackson and the Olympians" author="Rick Riordan"></book>
         \\</category>
     ;
-    var fbs = std.io.fixedBufferStream(input);
-    var doc = try xml.parse(std.testing.allocator, "<stdin>", fbs.reader());
+    var rd = std.Io.Reader.fixed(input);
+    var doc = try xml.parse(std.testing.allocator, "<stdin>", &rd);
     defer doc.deinit();
     doc.acquire();
     defer doc.release();

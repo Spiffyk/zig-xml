@@ -3,7 +3,7 @@ const string = []const u8;
 const Parser = @This();
 const xml = @import("./mod.zig");
 
-any: std.io.AnyReader,
+rd: *std.Io.Reader,
 allocator: std.mem.Allocator,
 temp: std.ArrayListUnmanaged(u8) = .{},
 idx: usize = 0,
@@ -37,15 +37,19 @@ pub fn peek(p: *Parser, comptime test_s: string) !bool {
 pub fn peekAmt(p: *Parser, comptime amt: usize) !?void {
     if (p.avail() >= amt) return;
     if (p.end) return null;
-    const buf_size = std.heap.page_size_min;
     const diff_amt = amt - p.avail();
-    std.debug.assert(diff_amt <= buf_size);
-    var buf: [buf_size]u8 = undefined;
-    const len = try p.any.readAll(&buf);
-    if (len == 0) p.end = true;
-    if (len == 0) return null;
-    try p.temp.appendSlice(p.allocator, buf[0..len]);
-    if (amt > len) return null;
+    const buf = blk: {
+        p.rd.fill(diff_amt) catch |e| switch (e) {
+            error.EndOfStream => break :blk &.{},
+            else => return e,
+        };
+        break :blk p.rd.buffered();
+    };
+    if (buf.len == 0) p.end = true;
+    if (buf.len == 0) return null;
+    try p.temp.appendSlice(p.allocator, buf);
+    p.rd.tossBuffered();
+    if (amt > buf.len) return null;
 }
 
 pub fn eatByte(p: *Parser, test_c: u8) !?u8 {
